@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SOLARIS — Proof-of-Sunrise</title>
+<style>
+:root{--bg:#0a0b0e;--card:#14171f;--border:#252a37;--gold:#f5b041;--gold-dim:rgba(245,176,65,0.15);--text:#f0f2f5;--muted:#8a94a6;--danger:#e74c3c;--success:#2ecc71}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--text);padding-bottom:90px;overflow-x:hidden}
+header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;background:rgba(10,11,14,0.92);position:sticky;top:0;z-index:100;backdrop-filter:blur(10px)}
+.logo{font-weight:800;letter-spacing:1.5px;font-size:18px;color:var(--gold)}
+.user-badge{font-size:12px;background:var(--card);border:1px solid var(--border);padding:6px 12px;border-radius:20px;color:var(--muted);cursor:pointer}
+.user-badge.verified{border-color:var(--success);color:var(--success)}
+.container{max-width:480px;margin:0 auto;padding:16px}
+.tab-content{display:none}
+.tab-content.active{display:block}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:16px}
+.card-title{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.radar-wrapper{position:relative;width:280px;height:280px;margin:12px auto;display:flex;align-items:center;justify-content:center}
+canvas#coinCanvas{width:280px;height:280px;border-radius:50%;background:#0f1117;box-shadow:0 0 30px rgba(0,0,0,0.6)}
+.hud-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.stat-box{background:var(--bg);border:1px solid var(--border);padding:10px;border-radius:10px;text-align:center}
+.stat-val{font-size:15px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+.stat-lbl{font-size:11px;color:var(--muted);margin-top:2px}
+.btn{width:100%;padding:14px;border-radius:12px;border:none;font-weight:700;font-size:15px;cursor:pointer;margin-top:10px}
+.btn-gold{background:var(--gold);color:#000}
+.btn-gold:disabled{background:#2c313d;color:#6c7587;cursor:not-allowed}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text)}
+.status-banner{padding:12px;border-radius:10px;font-size:13px;line-height:1.4;margin-bottom:12px;background:var(--gold-dim);border:1px solid rgba(245,176,65,0.3);color:var(--gold)}
+.status-banner.error{background:rgba(231,76,60,0.15);border-color:var(--danger);color:#ff8a7e}
+.status-banner.success{background:rgba(46,204,113,0.15);border-color:var(--success);color:#7bed9f}
+.coin-item{display:flex;align-items:center;gap:14px;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:12px;margin-bottom:10px}
+.coin-mini{width:54px;height:54px;border-radius:50%;flex-shrink:0}
+.coin-info{flex-grow:1;overflow:hidden}
+.coin-id{font-weight:700;font-size:15px;color:var(--gold)}
+.coin-meta{font-size:11px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.coin-integrity{font-size:11px;margin-top:4px;display:inline-block;padding:2px 6px;border-radius:4px;background:rgba(46,204,113,0.15);color:var(--success)}
+.coin-integrity.split{background:rgba(245,176,65,0.15);color:var(--gold)}
+.market-item{padding:14px;background:var(--bg);border:1px solid var(--border);border-radius:12px;margin-bottom:10px}
+.market-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;gap:8px}
+.market-title{font-weight:700;font-size:15px}
+.market-price{font-weight:800;color:var(--gold);font-size:14px;white-space:nowrap}
+.market-desc{font-size:13px;color:var(--muted);line-height:1.4}
+input,select{width:100%;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:14px;margin-bottom:10px}
+nav{position:fixed;bottom:0;left:0;right:0;background:rgba(20,23,31,0.96);border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:10px 0 20px;backdrop-filter:blur(10px);z-index:100}
+.nav-btn{background:none;border:none;color:var(--muted);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
+.nav-btn.active{color:var(--gold);font-weight:700}
+.nav-icon{font-size:20px}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:200;align-items:center;justify-content:center;padding:20px}
+.modal.open{display:flex}
+.modal-box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;width:100%;max-width:400px}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">☀ SOLARIS</div>
+<div id="authBadge" class="user-badge" onclick="openAuthModal()">Войти (ID / 18+)</div>
+</header>
+<div class="container">
+<div id="tab-mint" class="tab-content active">
+<div id="mintStatus" class="status-banner">Нажмите «Активировать датчики iPhone», чтобы определить GPS-координаты, время рассвета и вектор солнца.</div>
+<div class="card">
+<div class="card-title"><span>Протокол чеканки (100/100)</span><span id="pixelCounter" style="color:var(--gold);font-weight:700">0 / 100 px</span></div>
+<div class="radar-wrapper"><canvas id="coinCanvas" width="560" height="560"></canvas></div>
+<div class="hud-stats">
+<div class="stat-box"><div class="stat-val" id="sunAzimuth">--°</div><div class="stat-lbl">Азимут солнца</div></div>
+<div class="stat-box"><div class="stat-val" id="phoneHeading">--°</div><div class="stat-lbl">Направление iPhone</div></div>
+<div class="stat-box"><div class="stat-val" id="sunriseWindow">--:--</div><div class="stat-lbl">Окно восхода</div></div>
+<div class="stat-box"><div class="stat-val" id="cooldownTimer">Готов</div><div class="stat-lbl">Кулдаун (23.5ч)</div></div>
+</div>
+<button id="btnSensors" class="btn btn-gold" onclick="initSensors()">1. Активировать датчики iPhone</button>
+<button id="btnStartMint" class="btn btn-gold" style="display:none" onclick="startAtomicMint(false)">2. Начать боевую чеканку (3 мин)</button>
+<button id="btnSimMint" class="btn btn-outline" style="display:none;font-size:12px;color:var(--muted)" onclick="startAtomicMint(true)">Тест-проверка механики (10 сек, без записи)</button>
+</div>
+<div class="card" style="font-size:12px;color:var(--muted);line-height:1.5">
+<strong style="color:var(--text)">Правила атомарного протокола:</strong><br>
+• Удерживайте прицел iPhone в секторе восхода (±20°) весь цикл.<br>
+• Сворачивание браузера или увод телефона аннулируют попытку.<br>
+• Эмиссия строго 1 целая монета (100 пикселей) раз в 23.5 часа.
+</div>
+</div>
+<div id="tab-wallet" class="tab-content">
+<div class="card">
+<div class="card-title">Общий баланс</div>
+<div style="font-size:32px;font-weight:800;color:var(--gold)" id="totalBalance">0.00 SLR</div>
+<div style="font-size:12px;color:var(--muted);margin-top:4px" id="walletStats">Целых монет: 0 | Пикселей: 0</div>
+</div>
+<div class="card"><div class="card-title">Ваши монеты (Матрицы 100 px)</div><div id="coinsList"></div></div>
+</div>
+<div id="tab-market" class="tab-content">
+<div class="card">
+<div class="card-title">Разместить товар или услугу за SLR</div>
+<input type="text" id="mktTitle" placeholder="Название товара или услуги">
+<input type="text" id="mktDesc" placeholder="Описание и контакт (@telegram)">
+<input type="number" id="mktPrice" step="0.01" min="0.01" placeholder="Цена в SLR (напр. 0.50)">
+<button class="btn btn-gold" onclick="addMarketItem()">Опубликовать лот</button>
+</div>
+<div id="marketList"></div>
+</div>
+<div id="tab-p2p" class="tab-content">
+<div class="card">
+<div class="card-title">Создать P2P-заявку на обмен</div>
+<select id="p2pType">
+<option value="SELL">Продать SLR (целую монету или пиксели)</option>
+<option value="BUY">Купить SLR</option>
+</select>
+<input type="number" id="p2pAmount" step="0.01" min="0.01" placeholder="Количество SLR (напр. 1.00)">
+<input type="text" id="p2pRate" placeholder="Условия обмена (напр. 15 BYN / 5 USDT)">
+<input type="text" id="p2pContact" placeholder="Ваш контакт (@username)">
+<button class="btn btn-gold" onclick="addP2POrder()">Разместить в стакане</button>
+</div>
+<div id="p2pList"></div>
+</div>
+</div>
+<nav>
+<button class="nav-btn active" onclick="switchTab('mint',this)"><span class="nav-icon">☀</span>Чеканка</button>
+<button class="nav-btn" onclick="switchTab('wallet',this)"><span class="nav-icon">◈</span>Кошелёк</button>
+<button class="nav-btn" onclick="switchTab('market',this)"><span class="nav-icon">▤</span>Маркет</button>
+<button class="nav-btn" onclick="switchTab('p2p',this)"><span class="nav-icon">⇄</span>P2P-Биржа</button>
+</nav>
+<div id="authModal" class="modal">
+<div class="modal-box">
+<h3 style="margin-bottom:10px;color:var(--gold)">Идентификация эмитента</h3>
+<p style="font-size:13px;color:var(--muted);margin-bottom:14px">Чеканка доступна только верифицированным совершеннолетним участникам (18+).</p>
+<input type="text" id="userNameInput" placeholder="Имя или Google Email">
+<label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:14px;color:var(--text)">
+<input type="checkbox" id="ageCheck" style="width:auto;margin:0"> Мне исполнилось 18 лет
+</label>
+<button class="btn btn-gold" onclick="saveAuth()">Подтвердить личность</button>
+<button class="btn btn-outline" onclick="closeModal('authModal')">Отмена</button>
+</div>
+</div>
+<div id="splitModal" class="modal">
+<div class="modal-box">
+<h3 style="margin-bottom:8px;color:var(--gold)" id="splitCoinTitle">Монета #00001</h3>
+<p style="font-size:12px;color:var(--muted);margin-bottom:12px" id="splitCoinHash"></p>
+<input type="number" id="splitAmount" step="0.01" min="0.01" max="1.00" placeholder="Сколько отделить (от 0.01 до 1.00)">
