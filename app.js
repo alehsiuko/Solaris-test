@@ -193,7 +193,7 @@ function drawRadar() {
 }
 
 function drawCoinMatrix(ctx, cx, cy, maxR, bits, activeCount) {
-  const rings =;
+  const rings = [10, 20, 30, 40];
   const rw = (maxR - 35) / rings.length;
   let idx = 0;
   rings.forEach((cnt, rIdx) => {
@@ -259,4 +259,86 @@ function renderAll() {
   if (state.coins.length === 0) list.innerHTML = '<p style="font-size:13px;color:var(--muted)">У вас пока нет монет.</p>';
   document.getElementById('totalBalance').innerText = (totPx / 100).toFixed(2) + ' SLR';
   document.getElementById('walletStats').innerText = 'Целых монет: ' + intact + ' | Активных пикселей: ' + totPx;
+  document.getElementById('marketList').innerHTML = state.market.map(m =>
+    `<div class="market-item"><div class="market-header"><div class="market-title">${m.title}</div><div class="market-price">${Number(m.price).toFixed(2)} SLR</div></div><div class="market-desc">${m.desc}</div></div>`
+  ).join('');
+
+  document.getElementById('p2pList').innerHTML = state.p2p.map(p =>
+    `<div class="market-item"><div class="market-header"><div class="market-title" style="color:${p.type === 'BUY' ? 'var(--success)' : 'var(--gold)'}">${p.type === 'BUY' ? 'КУПЛЮ' : 'ПРОДАМ'} ${Number(p.amount).toFixed(2)} SLR</div><div class="market-price">${p.contact}</div></div><div class="market-desc">${p.rate}</div></div>`
+  ).join('');
+}
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-content').forEach(e => e.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(e => e.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+  renderAll();
+}
+
+function openAuthModal() { document.getElementById('authModal').classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function saveAuth() {
+  const n = document.getElementById('userNameInput').value.trim();
+  const ok = document.getElementById('ageCheck').checked;
+  if (!n || !ok) { alert('Укажите имя и подтвердите возраст 18+'); return; }
+  state.user = { id: 'USR-' + Date.now(), name: n };
+  saveState();
+  closeModal('authModal');
+}
+
+function openSplit(i) {
+  selectedCoinIdx = i;
+  const c = state.coins[i];
+  document.getElementById('splitCoinTitle').innerText = 'Монета ' + c.serial + ' (Доступно ' + (c.activePixels / 100).toFixed(2) + ' SLR)';
+  document.getElementById('splitCoinHash').innerText = 'SHA-256: ' + c.hash.substring(0, 28) + '...';
+  document.getElementById('splitModal').classList.add('open');
+}
+
+function executeSplit() {
+  const amt = parseFloat(document.getElementById('splitAmount').value);
+  const rec = document.getElementById('splitRecipient').value.trim();
+  const c = state.coins[selectedCoinIdx];
+  const px = Math.round(amt * 100);
+  if (!rec || isNaN(px) || px < 1 || px > c.activePixels) { alert('Проверьте сумму и получателя'); return; }
+  c.activePixels -= px;
+  saveState();
+  closeModal('splitModal');
+  alert('Отправлено ' + px + ' пикселей от монеты ' + c.serial + ' получателю ' + rec);
+}
+
+function addMarketItem() {
+  const t = document.getElementById('mktTitle').value.trim();
+  const d = document.getElementById('mktDesc').value.trim();
+  const p = parseFloat(document.getElementById('mktPrice').value);
+  if (!t || !d || isNaN(p) || p <= 0) return alert('Заполните все поля');
+  state.market.unshift({ id: Date.now(), title: t, desc: d, price: p });
+  document.getElementById('mktTitle').value = '';
+  document.getElementById('mktDesc').value = '';
+  document.getElementById('mktPrice').value = '';
+  saveState();
+}
+
+function addP2POrder() {
+  const tp = document.getElementById('p2pType').value;
+  const a = parseFloat(document.getElementById('p2pAmount').value);
+  const r = document.getElementById('p2pRate').value.trim();
+  const c = document.getElementById('p2pContact').value.trim();
+  if (isNaN(a) || a <= 0 || !r || !c) return alert('Заполните все поля');
+  state.p2p.unshift({ id: Date.now(), type: tp, amount: a, rate: r, contact: c });
+  document.getElementById('p2pAmount').value = '';
+  document.getElementById('p2pRate').value = '';
+  saveState();
+}
+
+function showBanner(txt, tp) {
+  const b = document.getElementById('mintStatus');
+  b.innerText = txt;
+  b.className = 'status-banner ' + (tp || '');
+}
+
+calculateSunData(userLat, userLon);
+drawRadar();
+renderAll();
 
