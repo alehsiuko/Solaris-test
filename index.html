@@ -94,6 +94,6 @@ nav{position:fixed;bottom:0;left:0;right:0;background:rgba(20,23,31,0.96);border
 </nav>
 <div id="authModal" class="modal"><div class="modal-box"><h3 style="margin-bottom:8px;color:var(--gold)">Идентификация эмитента</h3><p style="font-size:12px;color:var(--muted);margin-bottom:10px">В Mainnet здесь подключается Google OAuth + KYC (18+).</p><input type="text" id="userNameInput" placeholder="Google Email или Имя"><label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:12px"><input type="checkbox" id="ageCheck" style="width:auto;margin:0"> Подтверждаю возраст 18+</label><button class="btn btn-gold" onclick="saveAuth()">Подтвердить</button><button class="btn btn-outline" onclick="closeModal('authModal')">Отмена</button></div></div>
 <div id="splitModal" class="modal"><div class="modal-box"><h3 style="margin-bottom:6px;color:var(--gold)" id="splitCoinTitle">Монета</h3><p style="font-size:11px;color:var(--muted);margin-bottom:10px" id="splitCoinHash"></p><input type="number" id="splitAmount" step="0.01" min="0.01" max="1.00" placeholder="Сколько отделить"><input type="text" id="splitRecipient" placeholder="Получатель"><button class="btn btn-gold" onclick="executeSplit()">Отправить пиксели</button><button class="btn btn-outline" onclick="closeModal('splitModal')">Закрыть</button></div></div>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
